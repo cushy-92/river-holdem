@@ -41,6 +41,14 @@ dialog{width:min(95vw,500px);background:var(--panel);color:var(--cream);border:1
 dialog::backdrop{background:#0009}.settings{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px}
 @media(max-height:650px){button,input,select{min-height:38px;padding-block:5px}#lobby .heroCards{display:none}.intro h1 br{display:none}}
 @media(max-height:430px){header{display:none}#lobby{display:grid;grid-template-columns:minmax(120px,1fr) minmax(250px,2fr);grid-template-rows:auto auto 1fr;align-content:center;align-items:center}#lobby .intro{grid-column:1;grid-row:1}#lobby .name{grid-column:1;grid-row:2}#lobby .modes{grid-column:1;grid-row:3;align-self:start}#lobby .lobby{grid-column:2;grid-row:1/4}.intro p{font-size:13px}.intro h1{font-size:26px}.gamehead h2{font-size:17px}.gamehead small{font-size:12px}.felt{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:center;border-radius:20px}.seats{grid-template-columns:1fr;gap:3px}.seat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 3px}.seat small{grid-column:1}.seat .hole{grid-column:2;grid-row:1/3;align-self:center}.board{gap:3px}.board .card{width:clamp(25px,5vw,47px);height:clamp(29px,12dvh,58px)}}
+.seat{transition:border-color .22s,box-shadow .22s,opacity .22s}.seat.empty strong{font-weight:400}
+#pot{display:inline-block}
+.card-dealt{animation:deal .35s cubic-bezier(.2,.7,.25,1) var(--card-delay,0ms) both}
+.card-flip{animation:flip .3s ease-out var(--card-delay,0ms) both}
+.win-appear{animation:deal .34s ease-out both}
+@keyframes deal{from{opacity:0;transform:translateY(-13px) rotate(-8deg) scale(.86)}to{opacity:1;transform:none}}
+@keyframes flip{from{opacity:.35;transform:perspective(220px) rotateY(-83deg)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.card-dealt,.card-flip,.win-appear{animation:none}.seat{transition:none}}
 </style></head>
 <body><header><span class="brand">♠ РИВЕР</span><span class="meta">Техасский холдем</span></header>
 <main><section id="lobby">
@@ -62,4 +70,4 @@ dialog::backdrop{background:#0009}.settings{grid-template-columns:repeat(3,minma
 <div id="actions"><div class="row"><p id="status" aria-live="polite"></p><small id="clock"></small><button class="primary" id="start" hidden>Раздать карты</button></div>
 <div id="moves" hidden><button class="danger" id="fold">Пас</button><button class="primary" id="call"></button><label id="raiseLabel">До <input type="number" id="raiseTo" step="1" aria-label="Общая ставка за круг"></label><button id="raise">Рейз</button></div></div>
 </section><p id="error" role="status"></p></main>
-<script type="module" src="./game.js"></script></body></html>
+<script type="module" src="./game.js?v=57d75f4d457a"></script></body></html>

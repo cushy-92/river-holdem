@@ -304,6 +304,31 @@ function card(c,slot=false){
   const suit=Math.floor(c/13),rank='23456789TJQKA'[c%13];
   return el('span','card'+(suit===1||suit===2?' red':''),(rank==='T'?'10':rank)+'♠♥♦♣'[suit]);
 }
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let lastFrame=null;
+const seats=Array.from({length:6},(_,index)=>{
+  const box=el('div','seat',''),name=el('strong','',''),info=el('small','',''),hole=el('div','hole','');
+  box.append(name,info,hole);
+  $(index<3?'top':'bottom').append(box);
+  return {box,name,info,hole};
+});
+function updateCards(container,values,count,hand,delay){
+  while(container.children.length>count) container.lastElementChild.remove();
+  for(let i=0;i<count;i++){
+    const slot=i>=values.length,c=values[i];
+    const current=container.children[i];
+    const key=hand+':'+(slot?'slot':String(c));
+    if(current?.dataset.card===key) continue;
+    const next=card(c,slot);
+    next.dataset.card=key;
+    if(!slot) {
+      next.classList.add(current?.classList.contains('back')&&lastFrame?.hand===hand?'card-flip':'card-dealt');
+      next.style.setProperty('--card-delay',Math.max(0,delay(i))+'ms');
+    }
+    if(current) current.replaceWith(next);
+    else container.append(next);
+  }
+}
 function drawClock(){
   $('clock').textContent=table?.deadline && !table.players[table.turn].bot ? Math.max(0,Math.ceil((table.deadline-Date.now())/1000))+' с' : '';
 }
@@ -315,23 +340,30 @@ function render(){
   $('tableTitle').textContent=local?'Стол с ботами':'Стол '+room;
   $('tableMeta').textContent=(t.hand?'Раздача №'+t.hand+' · ':'')+'Блайнды '+t.rules.small+' / '+t.rules.big+(local?' · '+difficultyNames[local.difficulty]:'');
   $('copy').hidden=!!local;
-  ['top','bottom'].forEach(id=>$(id).replaceChildren());
   const layout=[3,4,5,0,1,2];
   layout.forEach((offset,index)=>{
     const i=(t.seat+offset)%6,p=t.players[i];
-    const seat=el('div','seat'+(!p?' empty':i===t.turn?' current':p.folded?' folded':''),p?'':'Свободно');
-    if(p){
-      seat.append(el('strong','',p.name+(i===t.seat?' (ты)':'')+(t.hand&&i===t.dealer?' · D':'')));
-      seat.append(el('small','',p.stack+' фишек'+(p.bet&&t.stage<5?' · '+p.bet:'')+(p.last&&t.stage<5?' · '+p.last:'')));
-      const cards=el('div','hole','');
-      cards.append(...p.cards.map(c=>card(c)));seat.append(cards);
-    }
-    $(index<3?'top':'bottom').append(seat);
+    const seat=seats[index];
+    seat.box.classList.toggle('empty',!p);
+    seat.box.classList.toggle('current',!!p&&i===t.turn);
+    seat.box.classList.toggle('folded',!!p&&p.folded);
+    seat.name.textContent=p ? p.name+(i===t.seat?' (ты)':'')+(t.hand&&i===t.dealer?' · D':'') : 'Свободно';
+    seat.info.textContent=p ? p.stack+' фишек'+(p.bet&&t.stage<5?' · '+p.bet:'')+(p.last&&t.stage<5?' · '+p.last:'') : '';
+    seat.info.hidden=!p;
+    seat.hole.hidden=!p?.cards.length;
+    updateCards(seat.hole,p?.cards??[],p?.cards.length??0,t.hand,(j)=>j*110+index*26);
   });
   $('stage').textContent=stages[t.stage];
-  $('board').replaceChildren(...Array.from({length:5},(_,i)=>card(t.board[i],i>=t.board.length)));
-  $('pot').textContent='Банк '+t.pot;
-  $('winners').replaceChildren(...t.result.map(r=>el('div','',r.name+' +'+r.amount+(r.hand?' · '+r.hand:''))));
+  updateCards($('board'),t.board,5,t.hand,j=>(j-(lastFrame?.hand===t.hand ? lastFrame.boardLength : 0))*95);
+  const pot=$('pot');
+  pot.textContent='Банк '+t.pot;
+  if(lastFrame && lastFrame.pot!==t.pot && !reducedMotion.matches) {
+    pot.animate([{transform:'scale(1.09)',color:'#ffdf9a'},{transform:'scale(1)'}],{duration:280,easing:'ease-out'});
+  }
+  if(!lastFrame || lastFrame.hand!==t.hand || lastFrame.stage!==t.stage) {
+    $('winners').replaceChildren(...t.result.map(r=>el('div','win-appear',r.name+' +'+r.amount+(r.hand?' · '+r.hand:''))));
+  }
+  lastFrame={hand:t.hand,stage:t.stage,pot:t.pot,boardLength:t.board.length};
   const canStart=t.players.filter(p=>p.stack>0).length>=2;
   const waiting=t.stage===0||t.stage===5;
   $('start').hidden=!waiting||!t.owner||!canStart;
@@ -396,7 +428,10 @@ $('solo').onclick=()=>action(()=>{
 });
 $('exit').onclick=()=>{
   if(busy)return;
-  generation++;table=null;local=null;room='';session='';fail('');
+  generation++;table=null;local=null;room='';session='';lastFrame=null;
+  for(const seat of seats) seat.hole.replaceChildren();
+  $('board').replaceChildren();
+  fail('');
   history.replaceState(null,'',location.pathname);render();
 };
 $('copy').onclick=async()=>{

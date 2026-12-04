@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: river-holdem
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.14.0
+      - key: RIVER_SAME_ORIGIN
+        value: "true"
+      - key: RIVER_PAGES_URL
+        value: https://cushy-92.github.io

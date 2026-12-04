@@ -3,7 +3,12 @@ import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './dist/worker.mjs';
 
-const origin=new URL(process.env.RIVER_PAGES_URL).origin;
+const pagesOrigin=new URL(process.env.RIVER_PAGES_URL || 'https://cushy-92.github.io').origin;
+const serviceOrigin=process.env.RENDER_EXTERNAL_URL ? new URL(process.env.RENDER_EXTERNAL_URL).origin : undefined;
+const staticFiles=new Map([
+  ['/', ['index.html','text/html; charset=utf-8']],
+  ['/game.js', ['game.js','text/javascript; charset=utf-8']],
+].map(([path,[file,type]])=>[path,{type,body:readFileSync(new URL('./dist/'+file,import.meta.url))}]));
 const db=new DatabaseSync(process.env.RIVER_DB_PATH || 'river.sqlite');
 db.exec('PRAGMA journal_mode=WAL');
 const exists=db.prepare("SELECT 1 FROM sqlite_schema WHERE name='rooms'").get();
@@ -17,8 +22,11 @@ const DB={prepare(sql){
 createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;
   if(path==='/health') return res.writeHead(200).end('ok');
+  const file=staticFiles.get(path);
+  if(file && req.method==='GET') return res.writeHead(200,{'Content-Type':file.type,'Cache-Control':'no-cache'}).end(file.body);
   if(!path.startsWith('/api/')) return res.writeHead(404).end();
-  if(req.headers.origin!==origin) return res.writeHead(403).end();
+  const origin=req.headers.origin;
+  if(origin!==pagesOrigin && (!serviceOrigin || origin!==serviceOrigin)) return res.writeHead(403).end();
   const cors={'Access-Control-Allow-Origin':origin,'Vary':'Origin'};
   if(req.method==='OPTIONS') return res.writeHead(204,{
     ...cors,'Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'Content-Type'
